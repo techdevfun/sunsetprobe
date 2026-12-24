@@ -1,0 +1,18 @@
+{
+  "apis": [
+    {
+      "name": "acme-payments",
+      "url": "https://api.acme.example/v1/health",
+      "expectStatus": 200,
+      "criticality": "critical",
+      "owner": "platform-team",
+      "warnDays": 90
+    },
+    {
+      "name": "globex-maps",
+      "url": "https://maps.globex.example/v2/status",
+      "method": "HEAD",
+      "owner": "web-team"
+    }
+  ]
+}

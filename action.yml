@@ -1,0 +1,67 @@
+name: "sunsetprobe"
+description: "Probe the third-party APIs you depend on and fail CI before they disappear (Deprecation RFC 9745, Sunset RFC 8594, baseline diffs)."
+author: "TECHDEV"
+branding:
+  icon: "sunset"
+  color: "orange"
+inputs:
+  config:
+    description: "Path to sunsetprobe.json, relative to the workspace"
+    required: false
+    default: "sunsetprobe.json"
+  fail-on:
+    description: "Fail the job at or above this verdict: gone, sunsetting, deprecated, changed, never"
+    required: false
+    default: "sunsetting"
+  today:
+    description: "Override today (YYYY-MM-DD) for deterministic runs"
+    required: false
+    default: ""
+  from-file:
+    description: "Recorded responses file for offline checking instead of live probes"
+    required: false
+    default: ""
+  baseline:
+    description: "Baseline snapshot file to diff against"
+    required: false
+    default: ""
+outputs:
+  verdict:
+    description: "Overall verdict: GONE, SUNSETTING, DEPRECATED, CHANGED, UNREACHABLE or OK"
+    value: ${{ steps.probe.outputs.verdict }}
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: "20"
+    - name: Build sunsetprobe from the action checkout
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        npm ci --ignore-scripts --no-audit --no-fund
+        npm run build
+    - name: Probe APIs
+      id: probe
+      shell: bash
+      env:
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_TODAY: ${{ inputs.today }}
+        INPUT_FROM_FILE: ${{ inputs.from-file }}
+        INPUT_BASELINE: ${{ inputs.baseline }}
+      run: |
+        set +e
+        args=(check --config "$GITHUB_WORKSPACE/$INPUT_CONFIG" --fail-on "$INPUT_FAIL_ON" --json)
+        if [ -n "$INPUT_TODAY" ]; then args+=(--today "$INPUT_TODAY"); fi
+        if [ -n "$INPUT_FROM_FILE" ]; then args+=(--from-file "$GITHUB_WORKSPACE/$INPUT_FROM_FILE"); fi
+        if [ -n "$INPUT_BASELINE" ]; then args+=(--baseline "$GITHUB_WORKSPACE/$INPUT_BASELINE"); fi
+        node "$GITHUB_ACTION_PATH/dist/cli.js" "${args[@]}" > "$RUNNER_TEMP/sunsetprobe.json"
+        code=$?
+        verdict="$(node -e 'const fs=require("fs");try{console.log(JSON.parse(fs.readFileSync(process.argv[1],"utf8")).overall)}catch{console.log("ERROR")}}' "$RUNNER_TEMP/sunsetprobe.json")"
+        echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+        node "$GITHUB_ACTION_PATH/dist/cli.js" "${args[@]/--json/}" --summary "$RUNNER_TEMP/sunsetprobe-summary.md" > /dev/null
+        cat "$RUNNER_TEMP/sunsetprobe-summary.md" >> "$GITHUB_STEP_SUMMARY" || true
+        cat "$RUNNER_TEMP/sunsetprobe.json"
+        exit $code

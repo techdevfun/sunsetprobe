@@ -1,0 +1,15 @@
+[
+  {
+    "name": "umbrella-weather",
+    "url": "https://api.umbrella.example/v3/forecast",
+    "method": "GET",
+    "status": 410,
+    "finalUrl": "https://api.umbrella.example/v3/forecast",
+    "redirects": [],
+    "headers": {
+      "content-type": "application/json",
+      "sunset": "Tue, 01 Dec 2026 00:00:00 GMT"
+    },
+    "error": null
+  }
+]

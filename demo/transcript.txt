@@ -1,0 +1,44 @@
+# sunsetprobe demo - recorded examples, pinned date, no network
+
+$ node dist/cli.js check --config examples/clear/sunsetprobe.json --from-file examples/clear/recorded.json --today 2026-12-24
+sunsetprobe check - 2026-12-24 - overall: OK
+
+[OK] acme-payments - HTTP 200 - https://api.acme.example/v1/health
+  owner: platform-team
+
+[OK] globex-maps - HTTP 200 - https://maps.globex.example/v2/status
+  owner: web-team
+
+summary: 2 OK (effective verdicts, snoozes applied)
+exit code: 0
+
+$ node dist/cli.js check --config examples/sunsetting/sunsetprobe.json --from-file examples/sunsetting/recorded.json --today 2026-12-24
+sunsetprobe check - 2026-12-24 - overall: SUNSETTING
+
+[SUNSETTING] initech-music - HTTP 200 - https://api.initech.example/v1/tracks
+  sunset: 2027-01-31 (38 day(s) from today)
+  successor: https://api.initech.example/v2/tracks
+  owner: media-team
+  - sunsets 2027-01-31 (Sunset header), 38 day(s) away, inside the 90-day warning window
+  - Deprecation header (RFC 9745) present
+  - Link rel="deprecation" points to https://api.initech.example/docs/v1-retirement
+
+summary: 1 SUNSETTING (effective verdicts, snoozes applied)
+exit code: 1
+
+$ node dist/cli.js check --config examples/gone/sunsetprobe.json --from-file examples/gone/recorded.json --today 2026-12-24
+sunsetprobe check - 2026-12-24 - overall: GONE
+
+[GONE] umbrella-weather - HTTP 410 - https://api.umbrella.example/v3/forecast
+  sunset: 2026-12-01 (-23 day(s) from today)
+  owner: mobile-team
+  - HTTP 410 Gone: the vendor says this resource is permanently removed
+  - sunset date 2026-12-01 (Sunset header) has been reached
+
+summary: 1 GONE (effective verdicts, snoozes applied)
+exit code: 1
+
+$ node dist/cli.js explain SUNSETTING
+SUNSETTING: A sunset date (Sunset header or declared in config) falls inside your warning window. Start the migration now; the date is the deadline, not the reminder.
+exit code: 0
+

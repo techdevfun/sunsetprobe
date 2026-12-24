@@ -1,0 +1,12 @@
+[
+  {
+    "name": "stark-identity",
+    "url": "https://api.stark.example/v1/profile",
+    "method": "GET",
+    "status": 401,
+    "finalUrl": "https://api.stark.example/v1/profile",
+    "redirects": [],
+    "headers": { "content-type": "text/html" },
+    "error": null
+  }
+]

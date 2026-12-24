@@ -1,0 +1,13 @@
+{
+  "apis": [
+    {
+      "name": "initech-music",
+      "url": "https://api.initech.example/v1/tracks",
+      "expectStatus": 200,
+      "criticality": "critical",
+      "owner": "media-team",
+      "successor": "https://api.initech.example/v2/tracks",
+      "warnDays": 90
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "apis": [
+    {
+      "name": "stark-identity",
+      "url": "https://api.stark.example/v1/profile",
+      "expectStatus": 200,
+      "owner": "identity-team"
+    }
+  ]
+}

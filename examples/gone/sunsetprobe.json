@@ -1,0 +1,12 @@
+{
+  "apis": [
+    {
+      "name": "umbrella-weather",
+      "url": "https://api.umbrella.example/v3/forecast",
+      "expectStatus": 200,
+      "criticality": "critical",
+      "owner": "mobile-team",
+      "warnDays": 90
+    }
+  ]
+}

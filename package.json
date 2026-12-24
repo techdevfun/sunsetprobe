@@ -1,0 +1,55 @@
+{
+  "name": "sunsetprobe",
+  "version": "0.1.0",
+  "description": "Local-first MCP server, CLI and GitHub Action that probes the third-party APIs you depend on and warns before they disappear: Deprecation (RFC 9745) and Sunset (RFC 8594) headers, baseline diffs, CI gate. Zero runtime dependencies, Node 20+.",
+  "type": "module",
+  "bin": {
+    "sunsetprobe": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "action.yml",
+    "examples",
+    "docs",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "lint": "eslint . && prettier --check \"src/**/*.ts\" \"test/**/*.js\" \"scripts/**/*.js\" \"eslint.config.js\"",
+    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.js\" \"scripts/**/*.js\" \"eslint.config.js\"",
+    "preflight": "node scripts/preflight.js",
+    "test": "npm run build && node --test test/unit.test.js test/e2e.test.js"
+  },
+  "keywords": [
+    "api-deprecation",
+    "sunset-header",
+    "rfc-8594",
+    "rfc-9745",
+    "mcp",
+    "mcp-server",
+    "github-action",
+    "ci",
+    "sarif",
+    "cli",
+    "typescript"
+  ],
+  "license": "MIT",
+  "author": "TECHDEV",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/techdevfun/sunsetprobe.git"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.5",
+    "eslint": "^10.15.0",
+    "globals": "^16.5.0",
+    "prettier": "^3.10.1",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.72.2"
+  }
+}

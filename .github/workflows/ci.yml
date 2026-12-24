@@ -1,0 +1,66 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: ["20.x", "22.x"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - run: npm run lint
+      - run: npm test
+      - run: npm run preflight
+      - name: Dogfood - clear example passes
+        run: node dist/cli.js check --config examples/clear/sunsetprobe.json --from-file examples/clear/recorded.json --today 2026-12-24
+      - name: Dogfood - gone example fails the gate
+        run: |
+          if node dist/cli.js check --config examples/gone/sunsetprobe.json --from-file examples/gone/recorded.json --today 2026-12-24; then
+            echo "expected the gone example to fail" && exit 1
+          fi
+      - name: MCP smoke over stdio
+        run: |
+          printf '%s\n%s\n%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+            '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"explain_verdict","arguments":{"verdict":"SUNSETTING"}}}' \
+            | timeout 10 node dist/cli.js mcp > /tmp/mcp.out
+          grep -q '"name":"sunsetprobe"' /tmp/mcp.out
+          grep -q 'probe_api' /tmp/mcp.out
+          grep -q 'SUNSETTING' /tmp/mcp.out
+  action-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Composite action - clear case passes
+        id: clear
+        uses: ./
+        with:
+          config: examples/clear/sunsetprobe.json
+          from-file: examples/clear/recorded.json
+          today: "2026-12-24"
+      - name: Assert clear verdict
+        run: test "${{ steps.clear.outputs.verdict }}" = "OK"
+      - name: Composite action - gone case fails
+        id: gone
+        continue-on-error: true
+        uses: ./
+        with:
+          config: examples/gone/sunsetprobe.json
+          from-file: examples/gone/recorded.json
+          today: "2026-12-24"
+      - name: Assert gone verdict and failure
+        run: |
+          test "${{ steps.gone.outputs.verdict }}" = "GONE"
+          test "${{ steps.gone.outcome }}" = "failure"

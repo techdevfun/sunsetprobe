@@ -1,0 +1,17 @@
+[
+  {
+    "name": "initech-music",
+    "url": "https://api.initech.example/v1/tracks",
+    "method": "GET",
+    "status": 200,
+    "finalUrl": "https://api.initech.example/v1/tracks",
+    "redirects": [],
+    "headers": {
+      "content-type": "application/json",
+      "deprecation": "?1",
+      "sunset": "Sun, 31 Jan 2027 00:00:00 GMT",
+      "link": "<https://api.initech.example/docs/v1-retirement>; rel=\"deprecation\", <https://api.initech.example/v2/tracks>; rel=\"successor-version\""
+    },
+    "error": null
+  }
+]

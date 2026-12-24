@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "capturedOn": "2026-11-24",
+  "results": [
+    {
+      "name": "stark-identity",
+      "url": "https://api.stark.example/v1/profile",
+      "method": "GET",
+      "status": 200,
+      "finalUrl": "https://api.stark.example/v1/profile",
+      "redirects": [],
+      "headers": { "content-type": "application/json" },
+      "error": null
+    }
+  ]
+}

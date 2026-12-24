@@ -1,0 +1,22 @@
+[
+  {
+    "name": "acme-payments",
+    "url": "https://api.acme.example/v1/health",
+    "method": "GET",
+    "status": 200,
+    "finalUrl": "https://api.acme.example/v1/health",
+    "redirects": [],
+    "headers": { "content-type": "application/json" },
+    "error": null
+  },
+  {
+    "name": "globex-maps",
+    "url": "https://maps.globex.example/v2/status",
+    "method": "HEAD",
+    "status": 200,
+    "finalUrl": "https://maps.globex.example/v2/status",
+    "redirects": [],
+    "headers": { "content-type": "application/json" },
+    "error": null
+  }
+]
