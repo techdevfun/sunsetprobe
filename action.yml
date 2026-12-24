@@ -59,7 +59,7 @@ runs:
         if [ -n "$INPUT_BASELINE" ]; then args+=(--baseline "$GITHUB_WORKSPACE/$INPUT_BASELINE"); fi
         node "$GITHUB_ACTION_PATH/dist/cli.js" "${args[@]}" > "$RUNNER_TEMP/sunsetprobe.json"
         code=$?
-        verdict="$(node -e 'const fs=require("fs");try{console.log(JSON.parse(fs.readFileSync(process.argv[1],"utf8")).overall)}catch{console.log("ERROR")}}' "$RUNNER_TEMP/sunsetprobe.json")"
+        verdict="$(node -e 'const fs=require("fs");try{console.log(JSON.parse(fs.readFileSync(process.argv[1],"utf8")).overall)}catch{console.log("ERROR")}' "$RUNNER_TEMP/sunsetprobe.json")"
         echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
         node "$GITHUB_ACTION_PATH/dist/cli.js" "${args[@]/--json/}" --summary "$RUNNER_TEMP/sunsetprobe-summary.md" > /dev/null
         cat "$RUNNER_TEMP/sunsetprobe-summary.md" >> "$GITHUB_STEP_SUMMARY" || true
