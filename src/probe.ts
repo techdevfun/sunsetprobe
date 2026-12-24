@@ -39,9 +39,20 @@ export interface ProbeOptions {
 
 /**
  * Probe one API: manual redirect handling so the chain is evidence, a hard
- * timeout, and only the signal headers kept. Config header values go to that
- * API only and are never returned or printed.
+ * timeout, and only the signal headers kept. Config headers are sent only
+ * while the request URL stays on the configured origin (same scheme, host
+ * and port): a cross-origin redirect or an https-to-http downgrade strips
+ * every config header, so a vendor that starts redirecting to a login,
+ * parked or hostile host never receives the caller's API key. Resolved
+ * values are never returned or printed.
  */
+export function sameOrigin(a: string, b: string): boolean {
+  try {
+    return new URL(a).origin === new URL(b).origin;
+  } catch {
+    return false;
+  }
+}
 export async function probeApi(
   api: ApiConfig,
   opts: ProbeOptions = {},
@@ -73,9 +84,13 @@ export async function probeApi(
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       let res: Response;
       try {
+        const onConfiguredOrigin = sameOrigin(current, api.url);
         res = await fetchImpl(current, {
           method: api.method,
-          headers: { "user-agent": "sunsetprobe/0.1.0", ...authHeaders },
+          headers: {
+            "user-agent": "sunsetprobe/0.1.0",
+            ...(onConfiguredOrigin ? authHeaders : {}),
+          },
           redirect: "manual",
           signal: controller.signal,
         });

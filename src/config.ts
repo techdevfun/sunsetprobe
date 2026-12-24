@@ -240,7 +240,7 @@ export function validateConfig(input: unknown): Validation {
 /**
  * Resolve ${ENV_VAR} references in header values. Returns the resolved map
  * plus the names of any missing variables. Resolved values must never be
- * printed; callers send them only to that API.
+ * printed; callers send them only on the configured origin (see probe.ts).
  */
 export function resolveHeaders(
   api: ApiConfig,

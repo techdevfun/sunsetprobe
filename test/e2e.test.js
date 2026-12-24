@@ -349,3 +349,108 @@ test("--help and --version work", () => {
   assert.match(run(["--version"]).stdout, /0\.1\.0/);
   assert.equal(run(["frobnicate"]).code, 2);
 });
+
+test("live cross-host redirect never receives the config Authorization", async () => {
+  const seenByTarget = [];
+  const target = createServer((req, res) => {
+    seenByTarget.push(req.headers.authorization ?? null);
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end("{}");
+  });
+  await new Promise((resolve) => target.listen(0, "127.0.0.1", resolve));
+  const targetPort = target.address().port;
+  const seenByOrigin = [];
+  const origin = createServer((req, res) => {
+    seenByOrigin.push(req.headers.authorization ?? null);
+    if (req.url === "/cross") {
+      // Different host name, same machine: still a different origin.
+      res.writeHead(302, {
+        location: `http://localhost:${targetPort}/landing`,
+      });
+      res.end();
+    } else if (req.url === "/same") {
+      res.writeHead(302, { location: "/landing" });
+      res.end();
+    } else {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end("{}");
+    }
+  });
+  await new Promise((resolve) => origin.listen(0, "127.0.0.1", resolve));
+  const originPort = origin.address().port;
+  const dir = mkdtempSync(join(tmpdir(), "sunsetprobe-"));
+  writeFileSync(
+    join(dir, "sunsetprobe.json"),
+    JSON.stringify({
+      apis: [
+        {
+          name: "cross-api",
+          url: `http://127.0.0.1:${originPort}/cross`,
+          headers: { Authorization: "Bearer ${SUNSETPROBE_E2E_KEY}" },
+        },
+        {
+          name: "same-api",
+          url: `http://127.0.0.1:${originPort}/same`,
+          headers: { Authorization: "Bearer ${SUNSETPROBE_E2E_KEY}" },
+        },
+      ],
+    }),
+  );
+  try {
+    const r = await runAsync(["check", ...TODAY], {
+      cwd: dir,
+      env: { SUNSETPROBE_E2E_KEY: "dummy-e2e-value" },
+    });
+    assert.equal(r.code, 0);
+    assert.ok(!r.stdout.includes("dummy-e2e-value"));
+    // Cross-host target got no Authorization; the configured origin did,
+    // including on its same-host redirect hop.
+    assert.deepEqual(seenByTarget, [null]);
+    assert.ok(seenByOrigin.length >= 3);
+    assert.ok(
+      seenByOrigin.every((v) => v === "Bearer dummy-e2e-value"),
+      `origin hops: ${JSON.stringify(seenByOrigin)}`,
+    );
+  } finally {
+    origin.close();
+    target.close();
+  }
+});
+
+test("one run emits JSON verdict and markdown summary together", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sunsetprobe-"));
+  const summaryPath = join(dir, "summary.md");
+  const r = run([
+    "check",
+    "--config",
+    "examples/sunsetting/sunsetprobe.json",
+    "--from-file",
+    "examples/sunsetting/recorded.json",
+    ...TODAY,
+    "--json",
+    "--summary",
+    summaryPath,
+  ]);
+  assert.equal(r.code, 1);
+  const report = JSON.parse(r.stdout);
+  assert.equal(report.overall, "SUNSETTING");
+  const summary = readFileSync(summaryPath, "utf8");
+  assert.match(summary, /SUNSETTING/);
+  assert.match(summary, /initech-music/);
+});
+
+test("real-world recorded example replays DEPRECATED plus GONE", () => {
+  const r = run([
+    "check",
+    "--config",
+    "examples/real-world/sunsetprobe.json",
+    "--from-file",
+    "examples/real-world/recorded.json",
+    ...TODAY,
+  ]);
+  assert.equal(r.code, 1);
+  assert.match(r.stdout, /\[DEPRECATED\] mastodon-v1-instance/);
+  assert.match(r.stdout, /deprecated since 2022-11-14/);
+  assert.match(r.stdout, /\[GONE\] opensea-v1-assets/);
+  assert.match(r.stdout, /sunset date 2023-04-01/);
+});

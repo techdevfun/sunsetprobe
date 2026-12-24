@@ -29,6 +29,16 @@ jobs:
           if node dist/cli.js check --config examples/gone/sunsetprobe.json --from-file examples/gone/recorded.json --today 2026-12-24; then
             echo "expected the gone example to fail" && exit 1
           fi
+      - name: Dogfood - one run emits JSON verdict and summary together
+        run: |
+          set +e
+          node dist/cli.js check --config examples/sunsetting/sunsetprobe.json --from-file examples/sunsetting/recorded.json --today 2026-12-24 --json --summary /tmp/summary.md > /tmp/report.json
+          code=$?
+          set -e
+          test "$code" = "1"
+          grep -q '"overall": "SUNSETTING"' /tmp/report.json
+          grep -q 'SUNSETTING' /tmp/summary.md
+          grep -q 'initech-music' /tmp/summary.md
       - name: MCP smoke over stdio
         run: |
           printf '%s\n%s\n%s\n' \

@@ -17,7 +17,7 @@
 | `sunsetDate` | `YYYY-MM-DD` | - | Declared sunset from vendor comms; the earlier of this and the Sunset header wins |
 | `deprecated` | boolean or `YYYY-MM-DD` | - | Declared deprecation from vendor comms |
 | `warnDays` | number | `90` | SUNSETTING window before the sunset date |
-| `headers` | object | `{}` | Sent only to this API; values may use `${ENV_VAR}` references. Literal secrets earn a warning |
+| `headers` | object | `{}` | Sent only while requests stay on the configured origin (same scheme, host, port); stripped on cross-origin redirects and https-to-http downgrades. Values may use `${ENV_VAR}` references. Literal secrets earn a warning |
 
 ## snooze[]
 

@@ -1,0 +1,20 @@
+{
+  "apis": [
+    {
+      "name": "mastodon-v1-instance",
+      "url": "https://mastodon.social/api/v1/instance",
+      "expectStatus": 200,
+      "criticality": "normal",
+      "owner": "example",
+      "warnDays": 90
+    },
+    {
+      "name": "opensea-v1-assets",
+      "url": "https://api.opensea.io/api/v1/assets",
+      "expectStatus": 200,
+      "criticality": "normal",
+      "owner": "example",
+      "warnDays": 90
+    }
+  ]
+}

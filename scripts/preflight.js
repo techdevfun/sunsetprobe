@@ -51,7 +51,10 @@ function scan(path) {
         failures++;
       }
     }
-    if (LONG_DIGITS.test(line)) {
+    // RFC 9745 Deprecation values are structured dates ("@<epoch-seconds>"),
+    // which are 10 digits by design in recorded real-world responses.
+    const scrubbed = line.replace(/"deprecation":\s*"@\d+"/gi, "");
+    if (LONG_DIGITS.test(scrubbed)) {
       console.error(`${where}: bare 9-10 digit run`);
       failures++;
     }

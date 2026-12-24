@@ -11,7 +11,13 @@ import {
   parseIsoDate,
 } from "../dist/headers.js";
 import { validateConfig, resolveHeaders } from "../dist/config.js";
-import { parseRecorded, parseBaseline, toRecorded } from "../dist/probe.js";
+import {
+  parseRecorded,
+  parseBaseline,
+  probeApi,
+  sameOrigin,
+  toRecorded,
+} from "../dist/probe.js";
 import { evaluate, evaluateAll, exitCodeFor } from "../dist/verdict.js";
 import {
   renderSarif,
@@ -635,4 +641,119 @@ test("text report names overall and summary", () => {
   const text = renderText(report);
   assert.match(text, /overall: OK/);
   assert.match(text, /summary: 1 OK/);
+});
+
+// --- redirect header safety: config headers stay on the configured origin ---
+function redirectFetch(chain, seen) {
+  return async (url, init) => {
+    seen.push({ url: String(url), headers: { ...init.headers } });
+    const next = chain[String(url)];
+    if (next) {
+      return new Response(null, { status: 302, headers: { location: next } });
+    }
+    return new Response("{}", {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  };
+}
+const KEYED_API = {
+  headers: {
+    Authorization: "Bearer ${SUNSETPROBE_TEST_KEY}",
+    "X-Api-Key": "${SUNSETPROBE_TEST_KEY}",
+  },
+};
+const KEY_ENV = { SUNSETPROBE_TEST_KEY: "dummy-test-value" };
+
+test("sameOrigin compares scheme, host and port", () => {
+  assert.equal(sameOrigin("https://a.example/x", "https://a.example/y"), true);
+  assert.equal(sameOrigin("https://a.example/x", "https://b.example/x"), false);
+  assert.equal(sameOrigin("https://a.example/x", "http://a.example/x"), false);
+  assert.equal(
+    sameOrigin("https://a.example:8443/x", "https://a.example/x"),
+    false,
+  );
+  assert.equal(sameOrigin("not a url", "https://a.example/x"), false);
+});
+
+test("cross-host redirect does not receive config headers", async () => {
+  const seen = [];
+  const r = await probeApi(
+    api({ url: "https://api.acme.example/v1/health", ...KEYED_API }),
+    {
+      env: KEY_ENV,
+      fetchImpl: redirectFetch(
+        {
+          "https://api.acme.example/v1/health":
+            "https://login.other.example/landing",
+        },
+        seen,
+      ),
+    },
+  );
+  assert.equal(r.status, 200);
+  assert.equal(seen.length, 2);
+  assert.equal(seen[0].headers.Authorization, "Bearer dummy-test-value");
+  assert.equal(seen[1].headers.Authorization, undefined);
+  assert.equal(seen[1].headers["X-Api-Key"], undefined);
+  assert.equal(seen[1].headers["user-agent"], "sunsetprobe/0.1.0");
+});
+
+test("same-host redirect still receives config headers", async () => {
+  const seen = [];
+  const r = await probeApi(
+    api({ url: "https://api.acme.example/v1/health", ...KEYED_API }),
+    {
+      env: KEY_ENV,
+      fetchImpl: redirectFetch(
+        { "https://api.acme.example/v1/health": "/v2/health" },
+        seen,
+      ),
+    },
+  );
+  assert.equal(r.status, 200);
+  assert.equal(seen.length, 2);
+  assert.equal(seen[1].url, "https://api.acme.example/v2/health");
+  assert.equal(seen[1].headers.Authorization, "Bearer dummy-test-value");
+  assert.equal(seen[1].headers["X-Api-Key"], "dummy-test-value");
+});
+
+test("https-to-http downgrade redirect strips config headers", async () => {
+  const seen = [];
+  const r = await probeApi(
+    api({ url: "https://api.acme.example/v1/health", ...KEYED_API }),
+    {
+      env: KEY_ENV,
+      fetchImpl: redirectFetch(
+        {
+          "https://api.acme.example/v1/health":
+            "http://api.acme.example/v1/health",
+        },
+        seen,
+      ),
+    },
+  );
+  assert.equal(r.status, 200);
+  assert.equal(seen.length, 2);
+  assert.equal(seen[0].headers.Authorization, "Bearer dummy-test-value");
+  assert.equal(seen[1].headers.Authorization, undefined);
+  assert.equal(seen[1].headers["X-Api-Key"], undefined);
+});
+
+test("port-change redirect strips config headers", async () => {
+  const seen = [];
+  await probeApi(
+    api({ url: "https://api.acme.example/v1/health", ...KEYED_API }),
+    {
+      env: KEY_ENV,
+      fetchImpl: redirectFetch(
+        {
+          "https://api.acme.example/v1/health":
+            "https://api.acme.example:8443/v1/health",
+        },
+        seen,
+      ),
+    },
+  );
+  assert.equal(seen[1].headers.Authorization, undefined);
 });

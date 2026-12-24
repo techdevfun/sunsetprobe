@@ -1,0 +1,28 @@
+[
+  {
+    "name": "mastodon-v1-instance",
+    "url": "https://mastodon.social/api/v1/instance",
+    "method": "GET",
+    "status": 200,
+    "finalUrl": "https://mastodon.social/api/v1/instance",
+    "redirects": [],
+    "headers": {
+      "deprecation": "@1668384000",
+      "content-type": "application/json; charset=utf-8"
+    },
+    "error": null
+  },
+  {
+    "name": "opensea-v1-assets",
+    "url": "https://api.opensea.io/api/v1/assets",
+    "method": "GET",
+    "status": 410,
+    "finalUrl": "https://api.opensea.io/api/v1/assets",
+    "redirects": [],
+    "headers": {
+      "sunset": "Sat, 01 Apr 2023 00:00:00 GMT",
+      "content-type": "application/json;charset=ISO-8859-1"
+    },
+    "error": null
+  }
+]

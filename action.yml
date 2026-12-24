@@ -53,7 +53,10 @@ runs:
         INPUT_BASELINE: ${{ inputs.baseline }}
       run: |
         set +e
-        args=(check --config "$GITHUB_WORKSPACE/$INPUT_CONFIG" --fail-on "$INPUT_FAIL_ON" --json)
+        # One probe run only: the JSON verdict, the markdown summary and the
+        # exit code all come from this single invocation, so they can never
+        # disagree and live APIs are hit once per action run.
+        args=(check --config "$GITHUB_WORKSPACE/$INPUT_CONFIG" --fail-on "$INPUT_FAIL_ON" --json --summary "$RUNNER_TEMP/sunsetprobe-summary.md")
         if [ -n "$INPUT_TODAY" ]; then args+=(--today "$INPUT_TODAY"); fi
         if [ -n "$INPUT_FROM_FILE" ]; then args+=(--from-file "$GITHUB_WORKSPACE/$INPUT_FROM_FILE"); fi
         if [ -n "$INPUT_BASELINE" ]; then args+=(--baseline "$GITHUB_WORKSPACE/$INPUT_BASELINE"); fi
@@ -61,7 +64,6 @@ runs:
         code=$?
         verdict="$(node -e 'const fs=require("fs");try{console.log(JSON.parse(fs.readFileSync(process.argv[1],"utf8")).overall)}catch{console.log("ERROR")}' "$RUNNER_TEMP/sunsetprobe.json")"
         echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
-        node "$GITHUB_ACTION_PATH/dist/cli.js" "${args[@]/--json/}" --summary "$RUNNER_TEMP/sunsetprobe-summary.md" > /dev/null
         cat "$RUNNER_TEMP/sunsetprobe-summary.md" >> "$GITHUB_STEP_SUMMARY" || true
         cat "$RUNNER_TEMP/sunsetprobe.json"
         exit $code

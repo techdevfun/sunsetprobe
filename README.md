@@ -29,15 +29,27 @@ Nobody can. It surfaces the signals vendors do emit and the surface changes
 (auth walls, host redirects, content-type shifts) that show up before or
 during a shutdown, early enough to act.
 
+What it would and would not have caught in the Deezer case, honestly:
+
+- Would not have caught it early. Deezer emitted no `Deprecation` or `Sunset`
+  header and made no formal announcement, so there was no machine-readable
+  signal to read before the forum reply. No header watcher fixes that.
+- Would have caught the breakage the day it landed, if the endpoint was
+  declared with a baseline: unauthenticated access ending shows up as a new
+  401/403 auth wall (CHANGED), and a dead route as 404-against-a-healthy-
+  baseline or 410 (GONE), failing CI instead of failing silently in
+  production weeks later.
+- Would catch the next vendor that does emit the standard headers, which is
+  the bet: make reading them automatic, so the signal is never sitting
+  unread in a response nobody looked at.
+
 ## Install (from source)
 
 sunsetprobe is not on npm yet, so install from source:
 
 ```bash
-git clone https://github.com/techdevfun/sunsetprobe.git
-cd sunsetprobe
-npm ci --ignore-scripts
-npm run build
+git clone https://github.com/techdevfun/sunsetprobe.git && cd sunsetprobe
+npm ci --ignore-scripts && npm run build
 node dist/cli.js --help
 ```
 
@@ -68,8 +80,12 @@ node dist/cli.js init
 ```
 
 Header values may reference environment variables with `${ENV_VAR}`. Resolved
-values are sent only to that API and are never printed. A literal secret in
-the config earns a warning.
+values are sent only while requests stay on the configured origin (same
+scheme, host and port) and are never printed: if the API redirects to a
+different host, or downgrades https to http, every config header is stripped
+before the redirect is followed, so a vendor that starts bouncing traffic to
+a login or parked host never receives your API key. A literal secret in the
+config earns a warning.
 
 Then check:
 
@@ -106,6 +122,15 @@ content-type shift, exit code 1:
 
 ```bash
 node dist/cli.js diff --config examples/changed/sunsetprobe.json --baseline examples/changed/baseline.json --from-file examples/changed/recorded.json --today 2026-12-24
+```
+
+Real world, recorded 2026-12-24 from live public endpoints (provenance in
+`examples/real-world/PROVENANCE.md`): Mastodon v1 still answers 200 but sends
+a `Deprecation` header (deprecated since 2022-11-14), and OpenSea v1 answers
+410 with a `Sunset` date of 2023-04-01. Overall GONE, exit code 1:
+
+```bash
+node dist/cli.js check --config examples/real-world/sunsetprobe.json --from-file examples/real-world/recorded.json --today 2026-12-24
 ```
 
 ## Verdicts
@@ -189,7 +214,9 @@ Client config example:
 
 Tools: `probe_api` (one live URL), `check_config` (config path or inline
 config, recorded responses for offline runs), `explain_verdict`. Hand-rolled
-JSON-RPC, no SDK dependency.
+JSON-RPC, no SDK dependency. This is a local stdio server under your own
+agent: `probe_api` will probe whatever URL the agent passes, including
+localhost, so treat it like any other local tool with network access.
 
 ## GitHub Action
 
